@@ -1,0 +1,14 @@
+USER:
+    leer sus evidencias
+    crear sus evidencias
+    eliminar sus evidencias
+
+ADMIN:
+    leer todas
+    eliminar metadatos
+    leer auditoría
+
+USER:
+    NO leer auditoría de otros
+    NO modificar roles
+    NO acceder a evidencias ajenas

@@ -1,0 +1,41 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+
+    <!-- Círculo de fondo con gradiente -->
+    <path
+        android:fillColor="#7B1FA2"
+        android:pathData="M60,6 C30.2,6 6,30.2 6,60 C6,89.8 30.2,114 60,114 C89.8,114 114,89.8 114,60 C114,30.2 89.8,6 60,6 Z"/>
+
+    <!-- Círculo interior más claro -->
+    <path
+        android:fillColor="#9C27B0"
+        android:pathData="M60,16 C35.7,16 16,35.7 16,60 C16,84.3 35.7,104 60,104 C84.3,104 104,84.3 104,60 C104,35.7 84.3,16 60,16 Z"/>
+
+    <!-- Escudo -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M60,30 L38,42 L38,62 C38,78 47,92 60,98 C73,92 82,78 82,62 L82,42 L60,30 Z"
+        android:strokeColor="#CE93D8"
+        android:strokeWidth="2"/>
+
+    <!-- Candado -->
+    <path
+        android:fillColor="#7B1FA2"
+        android:pathData="M60,54 C56.7,54 54,56.7 54,60 L54,72 C54,75.3 56.7,78 60,78 C63.3,78 66,75.3 66,72 L66,60 C66,56.7 63.3,54 60,54 Z"/>
+
+    <path
+        android:fillColor="#7B1FA2"
+        android:pathData="M64,54 L64,48 C64,45.8 62.2,44 60,44 C57.8,44 56,45.8 56,48 L56,54 L64,54 Z"/>
+
+    <!-- Checkmark de verificación -->
+    <path
+        android:strokeColor="#4CAF50"
+        android:strokeWidth="4"
+        android:pathData="M48,66 L56,74 L72,58"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+
+</vector>

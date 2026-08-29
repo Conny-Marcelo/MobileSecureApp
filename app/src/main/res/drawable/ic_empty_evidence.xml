@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="80dp"
+    android:viewportWidth="80"
+    android:viewportHeight="80">
+
+    <!-- Marco de la imagen -->
+    <path
+        android:fillColor="#E0E0E0"
+        android:pathData="M20,10 L60,10 L70,30 L70,70 L20,70 L10,30 Z"
+        android:strokeColor="#BDBDBD"
+        android:strokeWidth="2"/>
+
+    <!-- Interior -->
+    <path
+        android:fillColor="#EEEEEE"
+        android:pathData="M25,20 L55,20 L62,32 L62,62 L25,62 L18,32 Z"/>
+
+    <!-- Icono de cámara -->
+    <path
+        android:fillColor="#BDBDBD"
+        android:pathData="M35,40 L45,40 L45,50 L35,50 Z"/>
+
+    <!-- Círculo (reemplazo de circle con path) -->
+    <path
+        android:fillColor="#BDBDBD"
+        android:pathData="M40,31 C42.2,31 44,32.8 44,35 C44,37.2 42.2,39 40,39 C37.8,39 36,37.2 36,35 C36,32.8 37.8,31 40,31 Z"/>
+
+</vector>

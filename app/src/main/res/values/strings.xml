@@ -1,0 +1,112 @@
+<resources>
+
+    <string name="app_name">MobileSecureApp</string>
+
+    <!-- Splash -->
+    <!-- Splash -->
+    <string name="splash_subtitle">Seguridad y gestión de evidencias</string>
+    <string name="splash_security">Comunicación segura</string>
+
+    <!-- Login -->
+    <!-- Login -->
+    <string name="login_welcome">Bienvenido de nuevo</string>
+    <string name="login_subtitle">Accede a tu cuenta de forma segura</string>
+    <string name="login_title">Iniciar sesión</string>
+    <string name="login">Iniciar sesión</string>
+    <string name="no_account">¿No tienes una cuenta?</string>
+    <string name="create_account">Crear cuenta</string>
+    <string name="email">Correo electrónico</string>
+    <string name="password">Contraseña</string>
+    <string name="login_success">Sesión iniciada correctamente</string>
+
+    <!-- Registro -->
+    <string name="register_title">Crear cuenta</string>
+    <string name="register_subtitle">Crea una cuenta para proteger y gestionar tus evidencias.</string>
+    <string name="confirm_password">Confirmar contraseña</string>
+    <string name="register">Crear cuenta</string>
+    <string name="register_success">Cuenta creada correctamente</string>
+    <string name="back">Regresar</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_welcome">Panel de seguridad</string>
+    <string name="dashboard_security_title">Gestión segura de evidencias</string>
+    <string name="dashboard_security_description">Captura, analiza y gestiona información digital aplicando controles de seguridad.</string>
+    <string name="dashboard_modules">Módulos</string>
+    <string name="evidence">Evidencias digitales</string>
+    <string name="evidence_description">Captura y consulta evidencias con sus metadatos.</string>
+    <string name="security">Seguridad</string>
+    <string name="security_description">Consulta el estado de protección de la aplicación.</string>
+    <string name="logout">Cerrar sesión</string>
+    <string name="logout_success">Sesión cerrada correctamente</string>
+    <string name="module_coming_soon">Módulo disponible en una siguiente fase</string>
+
+    <!-- SERVICIOS API -->
+
+    <string name="api_title">Servicios API</string>
+
+    <string name="api_header_title">Conexión segura</string>
+
+    <string name="api_header_description">
+    Consumo de servicios REST mediante HTTPS para consultar y enviar información.
+</string>
+
+    <string name="api_https_ready">
+    ● HTTPS / API disponible
+</string>
+
+    <string name="api_connecting">
+    ● Conectando con el servicio...
+</string>
+
+    <string name="api_connection_error">
+    ● Error de conexión
+</string>
+
+    <string name="api_get_title">Consultar información</string>
+
+    <string name="api_get_description">
+    Obtiene información desde un servicio REST utilizando el método GET.
+</string>
+
+    <string name="api_get_button">Consultar API</string>
+
+    <string name="api_post_title">Registrar evento</string>
+
+    <string name="api_post_description">
+    Envía información al servicio REST utilizando el método POST.
+</string>
+
+    <string name="api_post_title_hint">Título del evento</string>
+
+    <string name="api_post_body_hint">Descripción del evento</string>
+
+    <string name="api_post_button">Enviar evento</string>
+
+    <string name="api_result_title">Respuesta del servidor</string>
+
+    <string name="api_get_success">✓ GET exitoso</string>
+
+    <string name="api_post_success">✓ POST exitoso</string>
+
+    <string name="api_http_code">Código HTTP: %1$d</string>
+
+    <string name="api_error_title">Error de comunicación</string>
+
+    <string name="api_error_title_required">
+    Ingresa un título para el evento.
+</string>
+
+    <string name="api_error_body_required">
+    Ingresa una descripción para el evento.
+</string>
+
+    <string name="accept">Aceptar</string>
+
+    <!-- Biometría -->
+    <string name="biometric_title">Autenticación biométrica</string>
+    <string name="biometric_subtitle">Verifica tu identidad</string>
+    <string name="biometric_description">Usa tu huella digital o reconocimiento facial</string>
+    <string name="biometric_negative_button">Cancelar</string>
+    <string name="biometric_use">👆 Usar autenticación biométrica</string>
+
+</resources>
