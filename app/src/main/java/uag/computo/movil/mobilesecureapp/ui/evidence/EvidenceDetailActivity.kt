@@ -328,17 +328,50 @@ class EvidenceDetailActivity : AppCompatActivity() {
 
         val text = buildString {
 
-            append("📱 Acelerómetro\n")
-            append("X: %.2f\n".format(sensor.x))
-            append("Y: %.2f\n".format(sensor.y))
-            append("Z: %.2f\n".format(sensor.z))
-            append("Magnitud: %.2f\n".format(sensor.magnitude))
+            append("📱 ACELERÓMETRO\n\n")
+
+            append(
+                "X: %.2f\n".format(
+                    Locale.getDefault(),
+                    sensor.x
+                )
+            )
+
+            append(
+                "Y: %.2f\n".format(
+                    Locale.getDefault(),
+                    sensor.y
+                )
+            )
+
+            append(
+                "Z: %.2f\n".format(
+                    Locale.getDefault(),
+                    sensor.z
+                )
+            )
+
+            append(
+                "Magnitud: %.2f\n".format(
+                    Locale.getDefault(),
+                    sensor.magnitude
+                )
+            )
+
             append("Estado: ${sensor.status}\n")
-            append("Máxima: %.2f\n".format(sensor.maxAcceleration))
+
+            append(
+                "Máxima aceleración: %.2f\n".format(
+                    Locale.getDefault(),
+                    sensor.maxAcceleration
+                )
+            )
+
             append("Muestras: ${sensor.sampleCount}")
         }
 
-        binding.tvExif.text = text
+        binding.tvSensor.text = text
+        binding.tvSensor.visibility = View.VISIBLE
     }
 
     private fun displayExifInformation(evidence: Evidence) {
@@ -356,11 +389,11 @@ class EvidenceDetailActivity : AppCompatActivity() {
         }
 
         exif.dateTimeOriginal?.let {
-            info.append("🕐 Original: $it\n")
+            info.append("🕐 Fecha original: $it\n")
         }
 
         exif.exposureTime?.let {
-            info.append("⏱ Exposición: $it\n")
+            info.append("⏱ Tiempo de exposición: $it\n")
         }
 
         exif.fNumber?.let {
@@ -379,7 +412,6 @@ class EvidenceDetailActivity : AppCompatActivity() {
             exif.gpsLatitude != null &&
             exif.gpsLongitude != null
         ) {
-
             info.append(
                 "📍 GPS EXIF: " +
                         "${exif.gpsLatitude}, " +
@@ -391,39 +423,27 @@ class EvidenceDetailActivity : AppCompatActivity() {
             exif.width > 0 &&
             exif.height > 0
         ) {
-
             info.append(
                 "🖼 Resolución: " +
                         "${exif.width} × ${exif.height}\n"
             )
         }
 
-        val exifText =
-            if (info.isNotBlank()) {
-                info.toString().trim()
-            } else {
-                "Sin datos EXIF disponibles"
-            }
-
-        val currentText =
-            binding.tvExif.text?.toString().orEmpty()
-
         binding.tvExif.text =
-            if (
-                currentText.isNotBlank() &&
-                currentText != "Sin datos EXIF disponibles"
-            ) {
-                "$currentText\n\n$exifText"
+            if (info.isNotBlank()) {
+                "📷 METADATOS EXIF\n\n${info.toString().trim()}"
             } else {
-                exifText
+                "📷 METADATOS EXIF\n\nSin datos EXIF disponibles"
             }
+
+        binding.tvExif.visibility = View.VISIBLE
     }
 
     private fun displaySecurityInfo(evidence: Evidence) {
 
         val securityInfo = buildString {
 
-            append("🔐 Seguridad\n")
+            append("🔐 SEGURIDAD DE LA EVIDENCIA\n\n")
 
             append(
                 "Cifrada: " +
@@ -437,7 +457,7 @@ class EvidenceDetailActivity : AppCompatActivity() {
 
             append(
                 "Firmada: " +
-                        if (evidence.signature.isNotEmpty()) {
+                        if (evidence.signature.isNotBlank()) {
                             "✅ Sí"
                         } else {
                             "❌ No"
@@ -446,21 +466,37 @@ class EvidenceDetailActivity : AppCompatActivity() {
             )
 
             append(
-                "Hash: " +
-                        evidence.evidenceHash.take(16) +
-                        "..."
+                "Integridad: " +
+                        if (evidence.verified) {
+                            "✅ Verificada"
+                        } else {
+                            "⚠️ No verificada"
+                        } +
+                        "\n"
+            )
+
+            append(
+                "Hash de imagen: " +
+                        if (evidence.imageHash.isNotBlank()) {
+                            "${evidence.imageHash.take(16)}..."
+                        } else {
+                            "No disponible"
+                        } +
+                        "\n"
+            )
+
+            append(
+                "Hash de evidencia: " +
+                        if (evidence.evidenceHash.isNotBlank()) {
+                            "${evidence.evidenceHash.take(16)}..."
+                        } else {
+                            "No disponible"
+                        }
             )
         }
 
-        val existingText =
-            binding.tvExif.text?.toString().orEmpty()
-
-        binding.tvExif.text =
-            if (existingText.isNotBlank()) {
-                "$existingText\n\n$securityInfo"
-            } else {
-                securityInfo
-            }
+        binding.tvSecurity.text = securityInfo
+        binding.tvSecurity.visibility = View.VISIBLE
     }
 
     companion object {

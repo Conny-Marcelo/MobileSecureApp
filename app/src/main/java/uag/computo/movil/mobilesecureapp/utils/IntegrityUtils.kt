@@ -15,6 +15,8 @@ import java.util.Base64
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 
 object IntegrityUtils {
 
@@ -64,11 +66,14 @@ object IntegrityUtils {
             )
 
             keyPairGenerator.initialize(
-                java.security.spec.RSAKeyGenParameterSpec(
-                    2048,
-                    java.math.BigInteger.valueOf(65537)
-                ),
-                null
+                KeyGenParameterSpec.Builder(
+                    KEY_ALIAS,
+                    KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
+                )
+                    .setKeySize(2048)
+                    .setDigests(KeyProperties.DIGEST_SHA256)
+                    .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1)
+                    .build()
             )
 
             val keyPair = keyPairGenerator.generateKeyPair()
