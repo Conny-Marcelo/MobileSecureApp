@@ -219,7 +219,7 @@ class EvidenceDetailActivity : AppCompatActivity() {
                             imageFile
                         }
 
-                 if (fileToShow != null && fileToShow.exists()) {
+                    if (fileToShow != null && fileToShow.exists()) {
 
                         val bitmap =
                             withContext(Dispatchers.IO) {

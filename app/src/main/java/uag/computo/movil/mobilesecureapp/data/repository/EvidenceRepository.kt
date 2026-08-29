@@ -5,6 +5,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
 import uag.computo.movil.mobilesecureapp.data.model.Evidence
 import uag.computo.movil.mobilesecureapp.utils.IntegrityUtils
+import uag.computo.movil.mobilesecureapp.utils.EvidenceSecurityHelper
 
 class EvidenceRepository {
 
@@ -12,146 +13,165 @@ class EvidenceRepository {
     private val firebaseAuth = FirebaseAuth.getInstance()
     private val collectionName = "evidences"
 
- suspend fun saveEvidenceWithSecurity(evidence: Evidence): Result<Evidence> {
-    return try {
-        android.util.Log.d(
-            "EvidenceRepo",
-            "💾 VALIDANDO EVIDENCIA ANTES DE GUARDAR"
-        )
-
-        // Validar información criptográfica obligatoria.
-        if (evidence.imageHash.isBlank()) {
-            return Result.failure(
-                IllegalStateException(
-                    "No se puede guardar la evidencia sin hash de imagen."
-                )
+    suspend fun saveEvidenceWithSecurity(evidence: Evidence): Result<Evidence> {
+        return try {
+            android.util.Log.d(
+                "EvidenceRepo",
+                "💾 VALIDANDO EVIDENCIA ANTES DE GUARDAR"
             )
-        }
 
-        if (evidence.evidenceHash.isBlank()) {
-            return Result.failure(
-                IllegalStateException(
-                    "No se puede guardar la evidencia sin hash de evidencia."
+            // Validar información criptográfica obligatoria.
+            if (evidence.imageHash.isBlank()) {
+                return Result.failure(
+                    IllegalStateException(
+                        "No se puede guardar la evidencia sin hash de imagen."
+                    )
                 )
-            )
-        }
+            }
 
-        if (evidence.signature.isBlank()) {
-            return Result.failure(
-                IllegalStateException(
-                    "No se puede guardar la evidencia sin firma criptográfica."
+            if (evidence.evidenceHash.isBlank()) {
+                return Result.failure(
+                    IllegalStateException(
+                        "No se puede guardar la evidencia sin hash de evidencia."
+                    )
                 )
-            )
-        }
+            }
 
-        if (!evidence.verified) {
-            return Result.failure(
-                IllegalStateException(
-                    "No se puede guardar una evidencia no verificada."
+            if (evidence.signature.isBlank()) {
+                return Result.failure(
+                    IllegalStateException(
+                        "No se puede guardar la evidencia sin firma criptográfica."
+                    )
                 )
+            }
+
+            if (!evidence.verified) {
+                return Result.failure(
+                    IllegalStateException(
+                        "No se puede guardar una evidencia no verificada."
+                    )
+                )
+            }
+
+            val integrityValid =
+                EvidenceSecurityHelper.verifyEvidenceIntegrity(evidence)
+
+            if (!integrityValid) {
+                android.util.Log.e(
+                    "EvidenceRepo",
+                    "❌ Integridad criptográfica inválida. Evidencia rechazada."
+                )
+
+                return Result.failure(
+                    SecurityException(
+                        "La integridad criptográfica de la evidencia no es válida."
+                    )
+                )
+            }
+
+            android.util.Log.d(
+                "EvidenceRepo",
+                "🔐 Validación criptográfica completada"
             )
-        }
 
-        // Verificación criptográfica final.
-        val signatureValid = IntegrityUtils.verifySignature(
-            evidenceHash = evidence.evidenceHash,
-            signature = evidence.signature
-        )
+            android.util.Log.d(
+                "EvidenceRepo",
+                "   ID: ${evidence.id}"
+            )
 
-        if (!signatureValid) {
+            android.util.Log.d(
+                "EvidenceRepo",
+                "   isEncrypted: ${evidence.isEncrypted}"
+            )
+
+            android.util.Log.d(
+                "EvidenceRepo",
+                "   signature: ${evidence.signature.take(30)}..."
+            )
+
+            android.util.Log.d(
+                "EvidenceRepo",
+                "   evidenceHash: ${evidence.evidenceHash.take(16)}..."
+            )
+
+            android.util.Log.d(
+                "EvidenceRepo",
+                "   verified: ${evidence.verified}"
+            )
+
+            firestore.collection(collectionName)
+                .document(evidence.id)
+                .set(evidence)
+                .await()
+
+            android.util.Log.d(
+                "EvidenceRepo",
+                "✅ Evidencia guardada en Firestore después de validación criptográfica"
+            )
+
+            // Confirmar que el documento realmente existe.
+            val savedDoc = firestore.collection(collectionName)
+                .document(evidence.id)
+                .get()
+                .await()
+
+            if (!savedDoc.exists()) {
+                return Result.failure(
+                    IllegalStateException(
+                        "La evidencia no pudo ser confirmada en Firestore."
+                    )
+                )
+            }
+
+            val savedSignature = savedDoc.getString("signature")
+
+            if (savedSignature.isNullOrBlank()) {
+                return Result.failure(
+                    SecurityException(
+                        "La evidencia fue almacenada sin firma criptográfica."
+                    )
+                )
+            }
+
+            android.util.Log.d(
+                "EvidenceRepo",
+                "🔍 Firma recuperada de Firestore: ${savedSignature.take(30)}..."
+            )
+
+            Result.success(evidence)
+
+        } catch (e: Exception) {
             android.util.Log.e(
                 "EvidenceRepo",
-                "❌ Firma criptográfica inválida. Evidencia rechazada."
+                "❌ Error al guardar evidencia segura: ${e.message}",
+                e
             )
 
-            return Result.failure(
-                SecurityException(
-                    "La firma criptográfica de la evidencia no es válida."
-                )
-            )
+            Result.failure(e)
         }
-
-        android.util.Log.d(
-            "EvidenceRepo",
-            "🔐 Validación criptográfica completada"
-        )
-
-        android.util.Log.d(
-            "EvidenceRepo",
-            "   ID: ${evidence.id}"
-        )
-
-        android.util.Log.d(
-            "EvidenceRepo",
-            "   isEncrypted: ${evidence.isEncrypted}"
-        )
-
-        android.util.Log.d(
-            "EvidenceRepo",
-            "   signature: ${evidence.signature.take(30)}..."
-        )
-
-        android.util.Log.d(
-            "EvidenceRepo",
-            "   evidenceHash: ${evidence.evidenceHash.take(16)}..."
-        )
-
-        android.util.Log.d(
-            "EvidenceRepo",
-            "   verified: ${evidence.verified}"
-        )
-
-        firestore.collection(collectionName)
-            .document(evidence.id)
-            .set(evidence)
-            .await()
-
-        android.util.Log.d(
-            "EvidenceRepo",
-            "✅ Evidencia guardada en Firestore después de validación criptográfica"
-        )
-
-        // Confirmar que el documento realmente existe.
-        val savedDoc = firestore.collection(collectionName)
-            .document(evidence.id)
-            .get()
-            .await()
-
-        if (!savedDoc.exists()) {
-            return Result.failure(
-                IllegalStateException(
-                    "La evidencia no pudo ser confirmada en Firestore."
-                )
-            )
-        }
-
-        val savedSignature = savedDoc.getString("signature")
-
-        if (savedSignature.isNullOrBlank()) {
-            return Result.failure(
-                SecurityException(
-                    "La evidencia fue almacenada sin firma criptográfica."
-                )
-            )
-        }
-
-        android.util.Log.d(
-            "EvidenceRepo",
-            "🔍 Firma recuperada de Firestore: ${savedSignature.take(30)}..."
-        )
-
-        Result.success(evidence)
-
-    } catch (e: Exception) {
-        android.util.Log.e(
-            "EvidenceRepo",
-            "❌ Error al guardar evidencia segura: ${e.message}",
-            e
-        )
-
-        Result.failure(e)
     }
-}
+
+    private fun validateEvidenceIntegrity(evidence: Evidence): Boolean {
+        return try {
+            val valid = EvidenceSecurityHelper.verifyEvidenceIntegrity(evidence)
+
+            if (!valid) {
+                android.util.Log.e(
+                    "EvidenceRepo",
+                    "❌ Evidencia rechazada por integridad comprometida: ${evidence.id}"
+                )
+            }
+
+            valid
+        } catch (e: Exception) {
+            android.util.Log.e(
+                "EvidenceRepo",
+                "❌ Error al validar integridad de ${evidence.id}: ${e.message}",
+                e
+            )
+            false
+        }
+    }
 
     suspend fun getEvidences(): Result<List<Evidence>> {
         return try {
@@ -164,7 +184,15 @@ class EvidenceRepository {
                 .await()
 
             val evidences = snapshot.documents
-                .mapNotNull { it.toObject(Evidence::class.java) }
+                .mapNotNull { document ->
+                    val evidence = document.toObject(Evidence::class.java)
+
+                    if (evidence != null && validateEvidenceIntegrity(evidence)) {
+                        evidence
+                    } else {
+                        null
+                    }
+                }
                 .sortedByDescending { it.timestamp }
 
             Result.success(evidences)
@@ -180,7 +208,15 @@ class EvidenceRepository {
                 .await()
 
             val evidences = snapshot.documents
-                .mapNotNull { it.toObject(Evidence::class.java) }
+                .mapNotNull { document ->
+                    val evidence = document.toObject(Evidence::class.java)
+
+                    if (evidence != null && validateEvidenceIntegrity(evidence)) {
+                        evidence
+                    } else {
+                        null
+                    }
+                }
                 .sortedByDescending { it.timestamp }
 
             Result.success(evidences)
@@ -215,6 +251,14 @@ class EvidenceRepository {
 
             if (!isAdmin && evidence.userId != currentUser.uid) {
                 return Result.failure(Exception("No tienes permiso para consultar esta evidencia."))
+
+                if (!validateEvidenceIntegrity(evidence)) {
+                    return Result.failure(
+                        SecurityException(
+                            "La integridad de la evidencia no pudo ser verificada."
+                        )
+                    )
+                }
             }
 
             Result.success(evidence)
