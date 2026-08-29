@@ -22,6 +22,7 @@ import uag.computo.movil.mobilesecureapp.data.repository.ApiRepository
 import uag.computo.movil.mobilesecureapp.data.repository.AuditRepository
 import uag.computo.movil.mobilesecureapp.data.repository.EvidenceRepository
 import uag.computo.movil.mobilesecureapp.di.AppModule
+import uag.computo.movil.mobilesecureapp.utils.IntegrityUtils
 import uag.computo.movil.mobilesecureapp.utils.EvidenceSecurityHelper
 import uag.computo.movil.mobilesecureapp.utils.RoleUtils
 import java.io.File
@@ -164,18 +165,68 @@ class EvidenceViewModel(application: Application) : AndroidViewModel(application
                 imageFile = imageFile
             )
 
-            securityResult.onSuccess { securedEvidence ->
-                evidence = securedEvidence
+securityResult.onSuccess { securedEvidence ->
+    evidence = securedEvidence
 
-                android.util.Log.d("EvidenceVM", "🔐 Evidencia asegurada:")
-                android.util.Log.d("EvidenceVM", "   ID: ${evidence.id}")
-                android.util.Log.d("EvidenceVM", "   isEncrypted: ${evidence.isEncrypted}")
-                android.util.Log.d("EvidenceVM", "   signature: ${evidence.signature.take(20)}...")
+    android.util.Log.d("EvidenceVM", "🔐 Evidencia asegurada:")
+    android.util.Log.d("EvidenceVM", "   ID: ${evidence.id}")
+    android.util.Log.d("EvidenceVM", "   isEncrypted: ${evidence.isEncrypted}")
+    android.util.Log.d("EvidenceVM", "   imageHash: ${evidence.imageHash.take(20)}...")
+    android.util.Log.d("EvidenceVM", "   evidenceHash: ${evidence.evidenceHash.take(20)}...")
+    android.util.Log.d("EvidenceVM", "   signature: ${evidence.signature.take(20)}...")
+    android.util.Log.d("EvidenceVM", "   verified: ${evidence.verified}")
 
-                val result = repository.saveEvidenceWithSecurity(evidence)
+    // Última barrera de seguridad antes de guardar la evidencia.
+    if (evidence.imageHash.isBlank() ||
+        evidence.evidenceHash.isBlank() ||
+        evidence.signature.isBlank() ||
+        !evidence.verified
+    ) {
+        android.util.Log.e(
+            "EvidenceVM",
+            "❌ Evidencia rechazada: información criptográfica incompleta"
+        )
+
+        _uiState.value = _uiState.value.copy(
+            isLoading = false,
+            errorMessage = "La evidencia no superó la validación de seguridad."
+        )
+
+        return@onSuccess
+    }
+
+    // Verificación criptográfica final antes del almacenamiento.
+    val signatureValid = IntegrityUtils.verifySignature(
+        evidenceHash = evidence.evidenceHash,
+        signature = evidence.signature
+    )
+
+    if (!signatureValid) {
+        android.util.Log.e(
+            "EvidenceVM",
+            "❌ Evidencia rechazada: firma criptográfica inválida"
+        )
+
+        _uiState.value = _uiState.value.copy(
+            isLoading = false,
+            errorMessage = "La firma digital de la evidencia no es válida."
+        )
+
+        return@onSuccess
+    }
+
+    android.util.Log.d(
+        "EvidenceVM",
+        "✅ Validación criptográfica completada correctamente"
+    )
+
+    val result = repository.saveEvidenceWithSecurity(evidence)
 
                 result.onSuccess { savedEvidence ->
-                    android.util.Log.d("EvidenceVM", "✅ Guardado en Firestore (local)")
+                    android.util.Log.d(
+                        "EvidenceVM",
+                        "✅ Evidencia guardada localmente"
+                    )
 
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -193,7 +244,11 @@ class EvidenceViewModel(application: Application) : AndroidViewModel(application
                     startSyncInGlobalScope(savedEvidence)
 
                 }.onFailure { exception ->
-                    android.util.Log.e("EvidenceVM", "❌ Error al guardar localmente: ${exception.message}")
+                    android.util.Log.e(
+                        "EvidenceVM",
+                        "❌ Error al guardar localmente: ${exception.message}"
+                    )
+
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         errorMessage = "Error al guardar localmente: ${exception.message}"
@@ -201,12 +256,17 @@ class EvidenceViewModel(application: Application) : AndroidViewModel(application
                 }
 
             }.onFailure { exception ->
-                android.util.Log.e("EvidenceVM", "❌ Error de seguridad: ${exception.message}")
+                android.util.Log.e(
+                    "EvidenceVM",
+                    "❌ Error de seguridad: ${exception.message}"
+                )
+
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessage = "Error de seguridad: ${exception.message}"
                 )
             }
+
         }
     }
 
