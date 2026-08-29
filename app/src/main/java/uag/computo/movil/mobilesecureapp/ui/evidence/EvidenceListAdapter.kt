@@ -6,7 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import kotlinx.coroutines.CoroutineScope
@@ -44,9 +44,40 @@ class EvidenceListAdapter(
     override fun getItemCount(): Int = items.size
 
     fun submitList(newItems: List<Evidence>) {
-        items = newItems
-        notifyDataSetChanged()
+    val oldItems = items
+
+    val diffCallback = object : DiffUtil.Callback() {
+
+        override fun getOldListSize(): Int {
+            return oldItems.size
+        }
+
+        override fun getNewListSize(): Int {
+            return newItems.size
+        }
+
+        override fun areItemsTheSame(
+            oldItemPosition: Int,
+            newItemPosition: Int
+        ): Boolean {
+            return oldItems[oldItemPosition].id ==
+                    newItems[newItemPosition].id
+        }
+
+        override fun areContentsTheSame(
+            oldItemPosition: Int,
+            newItemPosition: Int
+        ): Boolean {
+            return oldItems[oldItemPosition] ==
+                    newItems[newItemPosition]
+        }
     }
+
+    val diffResult = DiffUtil.calculateDiff(diffCallback)
+
+    items = newItems
+    diffResult.dispatchUpdatesTo(this)
+}
 
     inner class EvidenceViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val ivEvidence: ImageView = itemView.findViewById(R.id.ivEvidence)
