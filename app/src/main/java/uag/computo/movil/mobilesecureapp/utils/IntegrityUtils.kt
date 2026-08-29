@@ -158,57 +158,57 @@ object IntegrityUtils {
         }
     }
 
-/**
- * Genera una firma digital RSA para una evidencia.
- *
- * La clave privada se mantiene exclusivamente en Android Keystore.
- * Si la firma no puede generarse, se devuelve una cadena vacía.
- */
-fun signEvidence(evidenceHash: String): String {
-    if (evidenceHash.isBlank()) {
-        android.util.Log.e(
-            "IntegrityUtils",
-            "❌ No se puede firmar un hash vacío"
-        )
-        return ""
-    }
-
-    return try {
-        val privateKey = getOrCreateSigningKey()
-
-        if (privateKey == null) {
+    /**
+     * Genera una firma digital RSA para una evidencia.
+     *
+     * La clave privada se mantiene exclusivamente en Android Keystore.
+     * Si la firma no puede generarse, se devuelve una cadena vacía.
+     */
+    fun signEvidence(evidenceHash: String): String {
+        if (evidenceHash.isBlank()) {
             android.util.Log.e(
                 "IntegrityUtils",
-                "❌ No se pudo obtener la clave privada del Keystore"
+                "❌ No se puede firmar un hash vacío"
             )
             return ""
         }
 
-        val signature = JavaSignature.getInstance(SIGNATURE_ALGORITHM)
+        return try {
+            val privateKey = getOrCreateSigningKey()
 
-        signature.initSign(privateKey)
-        signature.update(evidenceHash.toByteArray(Charsets.UTF_8))
+            if (privateKey == null) {
+                android.util.Log.e(
+                    "IntegrityUtils",
+                    "❌ No se pudo obtener la clave privada del Keystore"
+                )
+                return ""
+            }
 
-        val signatureBytes = signature.sign()
-        val encodedSignature =
-            Base64.getEncoder().encodeToString(signatureBytes)
+            val signature = JavaSignature.getInstance(SIGNATURE_ALGORITHM)
 
-        android.util.Log.d(
-            "IntegrityUtils",
-            "✅ Firma RSA generada correctamente"
-        )
+            signature.initSign(privateKey)
+            signature.update(evidenceHash.toByteArray(Charsets.UTF_8))
 
-        encodedSignature
+            val signatureBytes = signature.sign()
+            val encodedSignature =
+                Base64.getEncoder().encodeToString(signatureBytes)
 
-    } catch (e: Exception) {
-        android.util.Log.e(
-            "IntegrityUtils",
-            "❌ Error al generar firma RSA: ${e.message}",
-            e
-        )
-        ""
+            android.util.Log.d(
+                "IntegrityUtils",
+                "✅ Firma RSA generada correctamente"
+            )
+
+            encodedSignature
+
+        } catch (e: Exception) {
+            android.util.Log.e(
+                "IntegrityUtils",
+                "❌ Error al generar firma RSA: ${e.message}",
+                e
+            )
+            ""
+        }
     }
-}
 
 
     fun verifySignature(
@@ -253,35 +253,35 @@ fun signEvidence(evidenceHash: String): String {
                 return false
             }
 
-        val signatureBytes = Base64.getDecoder().decode(signature)
+            val signatureBytes = Base64.getDecoder().decode(signature)
 
-        val signatureVerifier =
-            JavaSignature.getInstance(SIGNATURE_ALGORITHM)
+            val signatureVerifier =
+                JavaSignature.getInstance(SIGNATURE_ALGORITHM)
 
-        signatureVerifier.initVerify(publicKey)
+            signatureVerifier.initVerify(publicKey)
 
-        signatureVerifier.update(
-            evidenceHash.toByteArray(Charsets.UTF_8)
-        )
+            signatureVerifier.update(
+                evidenceHash.toByteArray(Charsets.UTF_8)
+            )
 
-        val result = signatureVerifier.verify(signatureBytes)
+            val result = signatureVerifier.verify(signatureBytes)
 
-        android.util.Log.d(
-            "IntegrityUtils",
-            "🔐 Verificación criptográfica: $result"
-        )
+            android.util.Log.d(
+                "IntegrityUtils",
+                "🔐 Verificación criptográfica: $result"
+            )
 
-        result
+            result
 
-    } catch (e: Exception) {
-        android.util.Log.e(
-            "IntegrityUtils",
-            "❌ Error al verificar firma: ${e.message}",
-            e
-        )
-        false
+        } catch (e: Exception) {
+            android.util.Log.e(
+                "IntegrityUtils",
+                "❌ Error al verificar firma: ${e.message}",
+                e
+            )
+            false
+        }
     }
-}
 
     fun verifyAppIntegrity(context: Context): Boolean {
         return try {

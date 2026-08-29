@@ -22,7 +22,6 @@ import uag.computo.movil.mobilesecureapp.data.repository.ApiRepository
 import uag.computo.movil.mobilesecureapp.data.repository.AuditRepository
 import uag.computo.movil.mobilesecureapp.data.repository.EvidenceRepository
 import uag.computo.movil.mobilesecureapp.di.AppModule
-import uag.computo.movil.mobilesecureapp.utils.IntegrityUtils
 import uag.computo.movil.mobilesecureapp.utils.EvidenceSecurityHelper
 import uag.computo.movil.mobilesecureapp.utils.RoleUtils
 import java.io.File
@@ -165,62 +164,61 @@ class EvidenceViewModel(application: Application) : AndroidViewModel(application
                 imageFile = imageFile
             )
 
-securityResult.onSuccess { securedEvidence ->
-    evidence = securedEvidence
+            securityResult.onSuccess { securedEvidence ->
+                evidence = securedEvidence
 
-    android.util.Log.d("EvidenceVM", "🔐 Evidencia asegurada:")
-    android.util.Log.d("EvidenceVM", "   ID: ${evidence.id}")
-    android.util.Log.d("EvidenceVM", "   isEncrypted: ${evidence.isEncrypted}")
-    android.util.Log.d("EvidenceVM", "   imageHash: ${evidence.imageHash.take(20)}...")
-    android.util.Log.d("EvidenceVM", "   evidenceHash: ${evidence.evidenceHash.take(20)}...")
-    android.util.Log.d("EvidenceVM", "   signature: ${evidence.signature.take(20)}...")
-    android.util.Log.d("EvidenceVM", "   verified: ${evidence.verified}")
+                android.util.Log.d("EvidenceVM", "🔐 Evidencia asegurada:")
+                android.util.Log.d("EvidenceVM", "   ID: ${evidence.id}")
+                android.util.Log.d("EvidenceVM", "   isEncrypted: ${evidence.isEncrypted}")
+                android.util.Log.d("EvidenceVM", "   imageHash: ${evidence.imageHash.take(20)}...")
+                android.util.Log.d("EvidenceVM", "   evidenceHash: ${evidence.evidenceHash.take(20)}...")
+                android.util.Log.d("EvidenceVM", "   signature: ${evidence.signature.take(20)}...")
+                android.util.Log.d("EvidenceVM", "   verified: ${evidence.verified}")
 
-    // Última barrera de seguridad antes de guardar la evidencia.
-    if (evidence.imageHash.isBlank() ||
-        evidence.evidenceHash.isBlank() ||
-        evidence.signature.isBlank() ||
-        !evidence.verified
-    ) {
-        android.util.Log.e(
-            "EvidenceVM",
-            "❌ Evidencia rechazada: información criptográfica incompleta"
-        )
+                // Última barrera de seguridad antes de guardar la evidencia.
+                if (evidence.imageHash.isBlank() ||
+                    evidence.evidenceHash.isBlank() ||
+                    evidence.signature.isBlank() ||
+                    !evidence.verified
+                ) {
+                    android.util.Log.e(
+                        "EvidenceVM",
+                        "❌ Evidencia rechazada: información criptográfica incompleta"
+                    )
 
-        _uiState.value = _uiState.value.copy(
-            isLoading = false,
-            errorMessage = "La evidencia no superó la validación de seguridad."
-        )
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = "La evidencia no superó la validación de seguridad."
+                    )
 
-        return@onSuccess
-    }
+                    return@onSuccess
+                }
 
-    // Verificación criptográfica final antes del almacenamiento.
-    val signatureValid = IntegrityUtils.verifySignature(
-        evidenceHash = evidence.evidenceHash,
-        signature = evidence.signature
-    )
+                // Verificación criptográfica final antes del almacenamiento.
+                val integrityValid =
+                    EvidenceSecurityHelper.verifyEvidenceIntegrity(evidence)
 
-    if (!signatureValid) {
-        android.util.Log.e(
-            "EvidenceVM",
-            "❌ Evidencia rechazada: firma criptográfica inválida"
-        )
+                if (!integrityValid) {
+                    android.util.Log.e(
+                        "EvidenceVM",
+                        "❌ Evidencia rechazada: integridad criptográfica inválida"
+                    )
 
-        _uiState.value = _uiState.value.copy(
-            isLoading = false,
-            errorMessage = "La firma digital de la evidencia no es válida."
-        )
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = "La integridad criptográfica de la evidencia no es válida."
+                    )
 
-        return@onSuccess
-    }
+                    return@onSuccess
+                }
 
-    android.util.Log.d(
-        "EvidenceVM",
-        "✅ Validación criptográfica completada correctamente"
-    )
+                android.util.Log.d(
+                    "EvidenceVM",
+                    "✅ Validación completa de integridad superada"
+                )
 
-    val result = repository.saveEvidenceWithSecurity(evidence)
+
+                val result = repository.saveEvidenceWithSecurity(evidence)
 
                 result.onSuccess { savedEvidence ->
                     android.util.Log.d(
@@ -340,7 +338,10 @@ securityResult.onSuccess { securedEvidence ->
 
                     withContext(Dispatchers.Main) {
                         response.onSuccess { apiResponse ->
-                            android.util.Log.d("EvidenceVM", "✅ API respondió con ID: ${apiResponse.id} para $evidenceId")
+                            android.util.Log.d(
+                                "EvidenceVM",
+                                "✅ API respondió con ID: ${apiResponse.id} para $evidenceId"
+                            )
 
                             val markResult = repository.markEvidenceAsSynced(evidenceId)
 
@@ -366,7 +367,10 @@ securityResult.onSuccess { securedEvidence ->
                     }
 
                 } catch (e: Exception) {
-                    android.util.Log.e("EvidenceVM", "❌ Error en sincronización para $evidenceId (intento $attempts): ${e.message}")
+                    android.util.Log.e(
+                        "EvidenceVM",
+                        "❌ Error en sincronización para $evidenceId (intento $attempts): ${e.message}"
+                    )
                 }
 
                 if (!success && attempts < maxAttempts) {
@@ -376,7 +380,10 @@ securityResult.onSuccess { securedEvidence ->
             }
 
             if (!success) {
-                android.util.Log.e("EvidenceVM", "❌ $evidenceId NO se pudo sincronizar después de $maxAttempts intentos")
+                android.util.Log.e(
+                    "EvidenceVM",
+                    "❌ $evidenceId NO se pudo sincronizar después de $maxAttempts intentos"
+                )
                 withContext(Dispatchers.Main) {
                     _uiState.value = _uiState.value.copy(
                         syncInProgress = false,
