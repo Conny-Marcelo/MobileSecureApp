@@ -90,51 +90,93 @@ object EncryptionUtils {
         }
     }
 
-    //Descifra un archivo .enc
-    suspend fun decryptImageFile(encryptedFile: File): Result<File> = withContext(Dispatchers.IO) {
-        try {
-            val secretKey = getOrCreateSecretKey()
-            val outputFile = File(
-                encryptedFile.parent,
-                "${encryptedFile.nameWithoutExtension}_decrypted.jpg"
+suspend fun decryptImageFile(
+    encryptedFile: File
+): Result<File> = withContext(Dispatchers.IO) {
+
+    try {
+        if (!encryptedFile.exists()) {
+            return@withContext Result.failure(
+                Exception("Archivo cifrado no encontrado")
+            )
+        }
+
+        val secretKey = getOrCreateSecretKey()
+
+        // El archivo descifrado se utiliza únicamente como archivo temporal.
+        val outputFile = File(
+            encryptedFile.parent,
+            "${encryptedFile.nameWithoutExtension}_decrypted_${System.currentTimeMillis()}.jpg"
+        )
+
+        FileInputStream(encryptedFile).use { inputStream ->
+
+            val ivBytes = ByteArray(GCM_IV_LENGTH)
+
+            val bytesRead = inputStream.read(ivBytes)
+
+            if (bytesRead != GCM_IV_LENGTH) {
+                return@withContext Result.failure(
+                    Exception("Archivo corrupto: IV inválido")
+                )
+            }
+
+            val cipher = Cipher.getInstance(TRANSFORMATION)
+
+            val gcmSpec = GCMParameterSpec(
+                GCM_TAG_LENGTH,
+                ivBytes
             )
 
-            // Si ya existe el archivo descifrado, devolverlo inmediatamente
-            if (outputFile.exists()) {
-                return@withContext Result.success(outputFile)
-            }
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                secretKey,
+                gcmSpec
+            )
 
-            FileInputStream(encryptedFile).use { inputStream ->
-                val ivBytes = ByteArray(GCM_IV_LENGTH)
-                val bytesRead = inputStream.read(ivBytes)
-                if (bytesRead != GCM_IV_LENGTH) {
-                    return@withContext Result.failure(Exception("Archivo corrupto: IV inválido"))
-                }
+            FileOutputStream(outputFile).use { outputStream ->
 
-                val cipher = Cipher.getInstance(TRANSFORMATION)
-                val gcmSpec = GCMParameterSpec(GCM_TAG_LENGTH, ivBytes)
-                cipher.init(Cipher.DECRYPT_MODE, secretKey, gcmSpec)
+                val buffer = ByteArray(8192)
 
-                FileOutputStream(outputFile).use { outputStream ->
-                    val buffer = ByteArray(8192)
-                    var bytesRead2: Int
-                    while (inputStream.read(buffer).also { bytesRead2 = it } != -1) {
-                        val decryptedBytes = cipher.update(buffer, 0, bytesRead2)
-                        if (decryptedBytes != null) {
-                            outputStream.write(decryptedBytes)
-                        }
-                    }
-                    val finalBytes = cipher.doFinal()
-                    if (finalBytes.isNotEmpty()) {
-                        outputStream.write(finalBytes)
+                var bytesRead2: Int
+
+                while (
+                    inputStream.read(buffer)
+                        .also { bytesRead2 = it } != -1
+                ) {
+
+                    val decryptedBytes =
+                        cipher.update(
+                            buffer,
+                            0,
+                            bytesRead2
+                        )
+
+                    if (decryptedBytes != null) {
+                        outputStream.write(decryptedBytes)
                     }
                 }
-            }
 
-            Result.success(outputFile)
-        } catch (e: Exception) {
-            Result.failure(e)
+                val finalBytes = cipher.doFinal()
+
+                if (finalBytes.isNotEmpty()) {
+                    outputStream.write(finalBytes)
+                }
+            }
         }
+
+        Result.success(outputFile)
+
+    } catch (e: Exception) {
+
+        android.util.Log.e(
+            "EncryptionUtils",
+            "❌ Error al descifrar imagen: ${e.message}",
+            e
+        )
+
+        Result.failure(e)
     }
+}
 
 }

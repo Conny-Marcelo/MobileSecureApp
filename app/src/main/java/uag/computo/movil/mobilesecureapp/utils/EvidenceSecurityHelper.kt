@@ -121,8 +121,8 @@ object EvidenceSecurityHelper {
             }
 
             securedEvidence = securedEvidence.copy(
-                signature = signature,
-                verified = true
+            signature = signature,
+            verified = false
             )
 
             android.util.Log.d(
@@ -153,6 +153,10 @@ object EvidenceSecurityHelper {
                     )
                 )
             }
+
+            securedEvidence = securedEvidence.copy(
+            verified = true
+            )
 
             android.util.Log.d(
                 "EvidenceSecurity",
@@ -197,11 +201,13 @@ object EvidenceSecurityHelper {
         }
     }
 
-    fun verifyEvidenceIntegrity(evidence: Evidence): Boolean {
-        if (evidence.signature.isBlank()) {
+  fun verifyEvidenceIntegrity(evidence: Evidence): Boolean {
+    try {
+        // 1. Validar que existan los elementos criptográficos obligatorios.
+        if (evidence.imageHash.isBlank()) {
             android.util.Log.d(
                 "EvidenceSecurity",
-                "⚠️ Sin firma criptográfica: ${evidence.id}"
+                "⚠️ Sin hash de imagen: ${evidence.id}"
             )
             return false
         }
@@ -214,16 +220,96 @@ object EvidenceSecurityHelper {
             return false
         }
 
-        val isValid = IntegrityUtils.verifySignature(
+        if (evidence.signature.isBlank()) {
+            android.util.Log.d(
+                "EvidenceSecurity",
+                "⚠️ Sin firma criptográfica: ${evidence.id}"
+            )
+            return false
+        }
+
+        // 2. Reconstruir el hash de evidencia utilizando
+        //    exactamente los mismos datos usados durante su creación.
+        val timestamp = evidence.timestamp.toDate().time
+
+        val recalculatedHash = IntegrityUtils.calculateEvidenceHash(
+            userId = evidence.userId,
+            timestamp = timestamp,
+            latitude = evidence.location?.latitude,
+            longitude = evidence.location?.longitude,
+            description = evidence.description,
+            imageHash = evidence.imageHash
+        )
+
+        if (recalculatedHash.isBlank()) {
+            android.util.Log.e(
+                "EvidenceSecurity",
+                "❌ No se pudo recalcular el hash de evidencia: ${evidence.id}"
+            )
+            return false
+        }
+
+        // 3. Comparar el hash almacenado contra el hash
+        //    reconstruido a partir de los datos actuales.
+        if (recalculatedHash != evidence.evidenceHash) {
+            android.util.Log.e(
+                "EvidenceSecurity",
+                "❌ INTEGRIDAD COMPROMETIDA: el hash de evidencia no coincide"
+            )
+
+            android.util.Log.d(
+                "EvidenceSecurity",
+                "   Hash almacenado: ${evidence.evidenceHash.take(20)}..."
+            )
+
+            android.util.Log.d(
+                "EvidenceSecurity",
+                "   Hash recalculado: ${recalculatedHash.take(20)}..."
+            )
+
+            return false
+        }
+
+        android.util.Log.d(
+            "EvidenceSecurity",
+            "✅ Hash de evidencia coincide: ${evidence.id}"
+        )
+
+        // 4. Verificar la firma RSA mediante Android Keystore.
+        val signatureValid = IntegrityUtils.verifySignature(
             evidenceHash = evidence.evidenceHash,
             signature = evidence.signature
         )
 
+        if (!signatureValid) {
+            android.util.Log.e(
+                "EvidenceSecurity",
+                "❌ FIRMA CRIPTOGRÁFICA INVÁLIDA: ${evidence.id}"
+            )
+            return false
+        }
+
         android.util.Log.d(
             "EvidenceSecurity",
-            "🔍 Verificación criptográfica ${evidence.id}: $isValid"
+            "✅ FIRMA CRIPTOGRÁFICA VÁLIDA: ${evidence.id}"
         )
 
-        return isValid
+        // 5. La evidencia superó todas las comprobaciones.
+        android.util.Log.d(
+            "EvidenceSecurity",
+            "🛡️ INTEGRIDAD COMPLETA VERIFICADA: ${evidence.id}"
+        )
+
+        return true
+
+    } catch (e: Exception) {
+        android.util.Log.e(
+            "EvidenceSecurity",
+            "❌ Error verificando integridad de ${evidence.id}: ${e.message}",
+            e
+        )
+
+        return false
+        }
     }
 }

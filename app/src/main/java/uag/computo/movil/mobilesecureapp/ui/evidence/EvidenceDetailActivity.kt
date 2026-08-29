@@ -219,7 +219,7 @@ class EvidenceDetailActivity : AppCompatActivity() {
                             imageFile
                         }
 
-                    if (fileToShow != null && fileToShow.exists()) {
+                 if (fileToShow != null && fileToShow.exists()) {
 
                         val bitmap =
                             withContext(Dispatchers.IO) {
@@ -227,6 +227,20 @@ class EvidenceDetailActivity : AppCompatActivity() {
                                     fileToShow.absolutePath
                                 )
                             }
+
+                        // El JPG descifrado es temporal.
+                        if (imageFile.extension.equals("enc", ignoreCase = true)) {
+                            withContext(Dispatchers.IO) {
+                                try {
+                                    fileToShow.delete()
+                                } catch (e: Exception) {
+                                    android.util.Log.w(
+                                        "EvidenceDetail",
+                                        "⚠️ No se pudo eliminar archivo temporal descifrado"
+                                    )
+                                }
+                            }
+                        }
 
                         if (bitmap != null) {
 

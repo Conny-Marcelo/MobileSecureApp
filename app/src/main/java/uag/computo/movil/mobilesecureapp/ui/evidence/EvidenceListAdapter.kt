@@ -16,9 +16,8 @@ import kotlinx.coroutines.withContext
 import uag.computo.movil.mobilesecureapp.R
 import uag.computo.movil.mobilesecureapp.data.model.Evidence
 import uag.computo.movil.mobilesecureapp.utils.EncryptionUtils
+import uag.computo.movil.mobilesecureapp.utils.EvidenceSecurityHelper
 import uag.computo.movil.mobilesecureapp.utils.EvidenceStorage
-import uag.computo.movil.mobilesecureapp.utils.IntegrityUtils
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -29,25 +28,41 @@ class EvidenceListAdapter(
 ) : RecyclerView.Adapter<EvidenceListAdapter.EvidenceViewHolder>() {
 
     private var items: List<Evidence> = emptyList()
-    private val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): EvidenceViewHolder {
+    private val dateFormat =
+        SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): EvidenceViewHolder {
+
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.item_evidence, parent, false)
+
         return EvidenceViewHolder(view)
     }
 
-    override fun onBindViewHolder(holder: EvidenceViewHolder, position: Int) {
+    override fun onBindViewHolder(
+        holder: EvidenceViewHolder,
+        position: Int
+    ) {
         holder.bind(items[position])
     }
 
     override fun getItemCount(): Int = items.size
 
     fun submitList(newItems: List<Evidence>) {
-        val diffCallback = EvidenceDiffCallback(items, newItems)
+
+        val diffCallback = EvidenceDiffCallback(
+            oldItems = items,
+            newItems = newItems
+        )
+
         val diffResult = DiffUtil.calculateDiff(diffCallback)
 
         items = newItems
+
         diffResult.dispatchUpdatesTo(this)
     }
 
@@ -56,14 +71,17 @@ class EvidenceListAdapter(
         private val newItems: List<Evidence>
     ) : DiffUtil.Callback() {
 
-        override fun getOldListSize(): Int = oldItems.size
+        override fun getOldListSize(): Int =
+            oldItems.size
 
-        override fun getNewListSize(): Int = newItems.size
+        override fun getNewListSize(): Int =
+            newItems.size
 
         override fun areItemsTheSame(
             oldItemPosition: Int,
             newItemPosition: Int
         ): Boolean {
+
             return oldItems[oldItemPosition].id ==
                     newItems[newItemPosition].id
         }
@@ -72,135 +90,327 @@ class EvidenceListAdapter(
             oldItemPosition: Int,
             newItemPosition: Int
         ): Boolean {
+
             return oldItems[oldItemPosition] ==
                     newItems[newItemPosition]
         }
     }
 
-    inner class EvidenceViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-        private val ivEvidence: ImageView = itemView.findViewById(R.id.ivEvidence)
-        private val tvDate: TextView = itemView.findViewById(R.id.tvDate)
-        private val tvDescription: TextView = itemView.findViewById(R.id.tvDescription)
-        private val tvLocation: TextView = itemView.findViewById(R.id.tvLocation)
-        private val btnDelete: ImageView = itemView.findViewById(R.id.btnDelete)
-        private val cardRoot: MaterialCardView = itemView.findViewById(R.id.cardRoot)
-        private val ivSyncStatus: ImageView = itemView.findViewById(R.id.ivSyncStatus)
-        private val tvIntegrityBadge: TextView = itemView.findViewById(R.id.tvIntegrityBadge)
+    inner class EvidenceViewHolder(
+        itemView: View
+    ) : RecyclerView.ViewHolder(itemView) {
+
+        private val ivEvidence: ImageView =
+            itemView.findViewById(R.id.ivEvidence)
+
+        private val tvDate: TextView =
+            itemView.findViewById(R.id.tvDate)
+
+        private val tvDescription: TextView =
+            itemView.findViewById(R.id.tvDescription)
+
+        private val tvLocation: TextView =
+            itemView.findViewById(R.id.tvLocation)
+
+        private val btnDelete: ImageView =
+            itemView.findViewById(R.id.btnDelete)
+
+        private val cardRoot: MaterialCardView =
+            itemView.findViewById(R.id.cardRoot)
+
+        private val ivSyncStatus: ImageView =
+            itemView.findViewById(R.id.ivSyncStatus)
+
+        private val tvIntegrityBadge: TextView =
+            itemView.findViewById(R.id.tvIntegrityBadge)
 
         fun bind(evidence: Evidence) {
+
             val context = itemView.context
 
-            // Cargar imagen en background
+            // ========================================================
+            // IMAGEN
+            // ========================================================
+
             loadImageAsync(evidence)
 
-            // Fecha
-            val date = dateFormat.format(evidence.timestamp.toDate())
-            tvDate.text = if (isAdminMode && evidence.userEmail.isNotBlank()) {
-                "$date • 👤 ${evidence.userEmail}"
-            } else {
-                date
-            }
+            // ========================================================
+            // FECHA
+            // ========================================================
 
-            // Descripción
+            val date = dateFormat.format(
+                evidence.timestamp.toDate()
+            )
+
+            tvDate.text =
+                if (isAdminMode && evidence.userEmail.isNotBlank()) {
+                    "$date • 👤 ${evidence.userEmail}"
+                } else {
+                    date
+                }
+
+            // ========================================================
+            // DESCRIPCIÓN
+            // ========================================================
+
             if (evidence.description.isNotBlank()) {
+
                 tvDescription.text = evidence.description
                 tvDescription.visibility = View.VISIBLE
+
             } else {
+
                 tvDescription.visibility = View.GONE
             }
 
-            // Ubicación
+            // ========================================================
+            // UBICACIÓN
+            // ========================================================
+
             evidence.location?.let { location ->
+
                 tvLocation.text = String.format(
                     Locale.getDefault(),
                     "📍 %.6f, %.6f",
                     location.latitude,
                     location.longitude
                 )
+
                 tvLocation.visibility = View.VISIBLE
+
             } ?: run {
+
                 tvLocation.visibility = View.GONE
             }
 
-            // Sincronización
+            // ========================================================
+            // ESTADO DE SINCRONIZACIÓN
+            // ========================================================
+
             if (isAdminMode) {
+
                 ivSyncStatus.visibility = View.GONE
+
             } else {
+
                 ivSyncStatus.visibility = View.VISIBLE
+
                 if (evidence.synced) {
-                    // ✅ Sincronizada - PALOMITA VERDE
-                    ivSyncStatus.setImageResource(R.drawable.ic_sync_success)
-                    ivSyncStatus.setColorFilter(context.getColor(android.R.color.holo_green_dark))
-                    android.util.Log.d("EvidenceAdapter", "✅ Sincronizada: ${evidence.id}")
+
+                    // Evidencia sincronizada
+                    ivSyncStatus.setImageResource(
+                        R.drawable.ic_sync_success
+                    )
+
+                    ivSyncStatus.setColorFilter(
+                        context.getColor(
+                            android.R.color.holo_green_dark
+                        )
+                    )
+
+                    android.util.Log.d(
+                        "EvidenceAdapter",
+                        "✅ Sincronizada: ${evidence.id}"
+                    )
+
                 } else {
-                    // ⏳ Pendiente - RELOJ NARANJA
-                    ivSyncStatus.setImageResource(R.drawable.ic_sync_pending)
-                    ivSyncStatus.setColorFilter(context.getColor(android.R.color.holo_orange_dark))
-                    android.util.Log.d("EvidenceAdapter", "⏳ Pendiente: ${evidence.id}")
+
+                    // Evidencia pendiente de sincronización
+                    ivSyncStatus.setImageResource(
+                        R.drawable.ic_sync_pending
+                    )
+
+                    ivSyncStatus.setColorFilter(
+                        context.getColor(
+                            android.R.color.holo_orange_dark
+                        )
+                    )
+
+                    android.util.Log.d(
+                        "EvidenceAdapter",
+                        "⏳ Pendiente: ${evidence.id}"
+                    )
                 }
             }
 
-            // Badge de integridad
-            if (evidence.signature.isNotEmpty()) {
-                val isValid = IntegrityUtils.verifySignature(
-                    evidenceHash = evidence.evidenceHash,
-                    signature = evidence.signature
-                )
+            // ========================================================
+            // BADGE DE INTEGRIDAD CRIPTOGRÁFICA
+            // ========================================================
+
+            if (
+                evidence.signature.isNotBlank() &&
+                evidence.evidenceHash.isNotBlank() &&
+                evidence.imageHash.isNotBlank()
+            ) {
+
+                val isValid =
+                    EvidenceSecurityHelper.verifyEvidenceIntegrity(
+                        evidence
+                    )
+
                 if (isValid) {
-                    tvIntegrityBadge.text = "✅ Verificada"
-                    tvIntegrityBadge.setTextColor(context.getColor(android.R.color.holo_green_dark))
+
+                    tvIntegrityBadge.text =
+                        "✅ Verificada"
+
+                    tvIntegrityBadge.setTextColor(
+                        context.getColor(
+                            android.R.color.holo_green_dark
+                        )
+                    )
+
                 } else {
-                    tvIntegrityBadge.text = "⚠️ No verificada"
-                    tvIntegrityBadge.setTextColor(context.getColor(android.R.color.holo_red_dark))
+
+                    tvIntegrityBadge.text =
+                        "⚠️ No verificada"
+
+                    tvIntegrityBadge.setTextColor(
+                        context.getColor(
+                            android.R.color.holo_red_dark
+                        )
+                    )
+
                 }
-                tvIntegrityBadge.visibility = View.VISIBLE
+
             } else {
-                tvIntegrityBadge.visibility = View.GONE
+
+                tvIntegrityBadge.text =
+                    "⚠️ No verificada"
+
+                tvIntegrityBadge.setTextColor(
+                    context.getColor(
+                        android.R.color.holo_red_dark
+                    )
+                )
             }
 
-            // Eventos
-            cardRoot.setOnClickListener { onItemClick(evidence) }
-            btnDelete.setOnClickListener { onItemDelete(evidence) }
+            tvIntegrityBadge.visibility =
+                View.VISIBLE
+
+            // ========================================================
+            // EVENTOS
+            // ========================================================
+
+            cardRoot.setOnClickListener {
+                onItemClick(evidence)
+            }
+
+            btnDelete.setOnClickListener {
+                onItemDelete(evidence)
+            }
         }
 
-        private fun loadImageAsync(evidence: Evidence) {
-            // Primero mostrar placeholder
-            ivEvidence.setImageResource(R.drawable.ic_image_placeholder)
-            ivEvidence.scaleType = ImageView.ScaleType.CENTER_INSIDE
+        // ============================================================
+        // CARGA DE IMAGEN
+        // ============================================================
 
+        private fun loadImageAsync(evidence: Evidence) {
+
+            // Placeholder inicial
+            ivEvidence.setImageResource(
+                R.drawable.ic_image_placeholder
+            )
+
+            ivEvidence.scaleType =
+                ImageView.ScaleType.CENTER_INSIDE
+
+            // En modo administrador no se muestra la imagen local
             if (isAdminMode) {
-                ivEvidence.setImageResource(R.drawable.ic_image_not_available)
+
+                ivEvidence.setImageResource(
+                    R.drawable.ic_image_not_available
+                )
+
                 return
             }
 
-            // Cargar en background con corrutina
-            val scope = CoroutineScope(Dispatchers.Main)
-            scope.launch {
-                val imageFile = withContext(Dispatchers.IO) {
-                    EvidenceStorage.resolveEvidenceFile(itemView.context, evidence.imageLocalPath)
-                }
+            // Cargar imagen sin bloquear el hilo principal
+            CoroutineScope(Dispatchers.Main).launch {
 
-                if (imageFile != null && imageFile.exists()) {
+                val imageFile =
+                    withContext(Dispatchers.IO) {
+
+                        EvidenceStorage.resolveEvidenceFile(
+                            itemView.context,
+                            evidence.imageLocalPath
+                        )
+                    }
+
+                if (
+                    imageFile != null &&
+                    imageFile.exists()
+                ) {
+
                     try {
-                        val fileToShow = if (imageFile.extension == "enc") {
-                            withContext(Dispatchers.IO) {
-                                EncryptionUtils.decryptImageFile(imageFile).getOrNull()
+
+                        // Si la imagen está cifrada,
+                        // se descifra temporalmente para visualizarla.
+                        val fileToShow =
+
+                            if (imageFile.extension.equals(
+                                    "enc",
+                                    ignoreCase = true
+                                )
+                            ) {
+
+                                withContext(Dispatchers.IO) {
+
+                                    EncryptionUtils
+                                        .decryptImageFile(imageFile)
+                                        .getOrNull()
+                                }
+
+                            } else {
+
+                                imageFile
                             }
-                        } else {
-                            imageFile
+
+                        if (
+                            fileToShow != null &&
+                            fileToShow.exists()
+                        ) {
+                            val bitmap =
+                                withContext(Dispatchers.IO) {
+                                    BitmapFactory.decodeFile(
+                                        fileToShow.absolutePath
+                                    )
+                                }
+
+                            // El archivo JPG descifrado es temporal.
+                            // El archivo .enc original nunca se elimina.
+                            if (imageFile.extension.equals("enc", ignoreCase = true)) {
+                                withContext(Dispatchers.IO) {
+                                    try {
+                                        if (fileToShow != imageFile) {
+                                            fileToShow.delete()
+                                        }
+                                    } catch (e: Exception) {
+                                        android.util.Log.w(
+                                            "EvidenceAdapter",
+                                            "⚠️ No se pudo eliminar archivo temporal descifrado: ${e.message}"
+                                        )
+                                    }
+                                }
+                            }
+
+                            if (bitmap != null) {
+
+                                ivEvidence.setImageBitmap(
+                                    bitmap
+                                )
+
+                                ivEvidence.scaleType =
+                                    ImageView.ScaleType.CENTER_CROP
+                            }
                         }
 
-                        if (fileToShow != null && fileToShow.exists()) {
-                            val bitmap = withContext(Dispatchers.IO) {
-                                BitmapFactory.decodeFile(fileToShow.absolutePath)
-                            }
-                            if (bitmap != null) {
-                                ivEvidence.setImageBitmap(bitmap)
-                                ivEvidence.scaleType = ImageView.ScaleType.CENTER_CROP
-                            }
-                        }
                     } catch (e: Exception) {
-                        // Fallback silencioso
+
+                        android.util.Log.e(
+                            "EvidenceAdapter",
+                            "❌ Error al cargar imagen: ${e.message}",
+                            e
+                        )
                     }
                 }
             }
