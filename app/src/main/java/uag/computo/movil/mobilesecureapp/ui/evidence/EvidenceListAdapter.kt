@@ -44,17 +44,21 @@ class EvidenceListAdapter(
     override fun getItemCount(): Int = items.size
 
     fun submitList(newItems: List<Evidence>) {
-    val oldItems = items
+        val diffCallback = EvidenceDiffCallback(items, newItems)
+        val diffResult = DiffUtil.calculateDiff(diffCallback)
 
-    val diffCallback = object : DiffUtil.Callback() {
+        items = newItems
+        diffResult.dispatchUpdatesTo(this)
+    }
 
-        override fun getOldListSize(): Int {
-            return oldItems.size
-        }
+    private class EvidenceDiffCallback(
+        private val oldItems: List<Evidence>,
+        private val newItems: List<Evidence>
+    ) : DiffUtil.Callback() {
 
-        override fun getNewListSize(): Int {
-            return newItems.size
-        }
+        override fun getOldListSize(): Int = oldItems.size
+
+        override fun getNewListSize(): Int = newItems.size
 
         override fun areItemsTheSame(
             oldItemPosition: Int,
@@ -72,12 +76,6 @@ class EvidenceListAdapter(
                     newItems[newItemPosition]
         }
     }
-
-    val diffResult = DiffUtil.calculateDiff(diffCallback)
-
-    items = newItems
-    diffResult.dispatchUpdatesTo(this)
-}
 
     inner class EvidenceViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val ivEvidence: ImageView = itemView.findViewById(R.id.ivEvidence)
