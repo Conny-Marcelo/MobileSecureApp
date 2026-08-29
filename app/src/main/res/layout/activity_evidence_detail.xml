@@ -8,7 +8,6 @@
     android:background="@drawable/bg_dashboard_gradient"
     tools:context=".ui.evidence.EvidenceDetailActivity">
 
-    <!-- TOOLBAR -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="0dp"
@@ -19,7 +18,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- CONTENIDO -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollContent"
         android:layout_width="0dp"
@@ -38,19 +36,19 @@
             android:orientation="vertical"
             android:padding="20dp">
 
-            <!-- 🔐 ESTADO DE INTEGRIDAD -->
+            <!-- ESTADO DE INTEGRIDAD -->
             <TextView
                 android:id="@+id/tvIntegrityStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="12dp"
+                android:background="@color/surface"
                 android:fontFamily="sans-serif-medium"
+                android:padding="12dp"
                 android:text="✅ Evidencia verificada"
                 android:textColor="@android:color/holo_green_dark"
                 android:textSize="14sp"
                 android:visibility="gone"
-                android:background="@color/surface"
-                android:padding="12dp"
                 app:cornerRadius="8dp" />
 
             <!-- IMAGEN -->
@@ -76,13 +74,14 @@
                         android:id="@+id/tvImageNotAvailable"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:gravity="center"
+                        android:background="#E0E0E0"
                         android:fontFamily="sans-serif-light"
+                        android:gravity="center"
+                        android:padding="20dp"
                         android:text="📱 Imagen no disponible en este dispositivo"
                         android:textColor="@color/text_secondary"
                         android:textSize="16sp"
-                        android:visibility="gone"
-                        android:background="#E0E0E0" />
+                        android:visibility="gone" />
 
                 </FrameLayout>
 
@@ -99,7 +98,7 @@
                 android:textSize="14sp"
                 tools:text="27/08/2026 14:35:21" />
 
-            <!-- USUARIO (SOLO ADMIN) -->
+            <!-- USUARIO -->
             <TextView
                 android:id="@+id/tvUserInfo"
                 android:layout_width="match_parent"
@@ -109,7 +108,6 @@
                 android:textColor="@color/purple_700"
                 android:textSize="12sp"
                 android:visibility="gone"
-                tools:visibility="visible"
                 tools:text="👤 Usuario: admin@email.com" />
 
             <!-- DESCRIPCIÓN -->
@@ -126,7 +124,7 @@
                 android:visibility="gone"
                 app:cornerRadius="12dp" />
 
-            <!-- TÍTULO METADATOS -->
+            <!-- TÍTULO -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -166,6 +164,32 @@
             <!-- EXIF -->
             <TextView
                 android:id="@+id/tvExif"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@color/surface"
+                android:fontFamily="monospace"
+                android:padding="16dp"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                app:cornerRadius="12dp" />
+
+            <!-- SENSOR -->
+            <TextView
+                android:id="@+id/tvSensor"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@color/surface"
+                android:fontFamily="monospace"
+                android:padding="16dp"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                app:cornerRadius="12dp" />
+
+            <!-- SEGURIDAD -->
+            <TextView
+                android:id="@+id/tvSecurity"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
