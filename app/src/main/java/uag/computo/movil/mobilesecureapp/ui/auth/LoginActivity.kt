@@ -188,19 +188,12 @@ class LoginActivity : AppCompatActivity() {
     // LOGIN
     // ============================================================
 
-    private fun performLogin() {
-        val email = binding.etEmail.text?.toString()?.trim().orEmpty()
-        val password = binding.etPassword.text?.toString().orEmpty()
+ private fun performLogin() {
+    val email = binding.etEmail.text?.toString()?.trim().orEmpty()
+    val password = binding.etPassword.text?.toString().orEmpty()
 
-        try {
-            SecurityUtils.putString("saved_email", email)
-            SecurityUtils.putString("saved_password", password)
-        } catch (e: Exception) {
-            android.util.Log.e("LoginActivity", "Error al guardar credenciales: ${e.message}")
-        }
-
-        viewModel.login(email, password)
-    }
+    viewModel.login(email, password)
+}
 
     // ============================================================
     // UI STATE
@@ -221,13 +214,26 @@ class LoginActivity : AppCompatActivity() {
                     } else {
                         binding.tvError.visibility = View.GONE
                     }
-
                     if (state.user != null) {
+                        try {
+                            val email = binding.etEmail.text?.toString()?.trim().orEmpty()
+                            val password = binding.etPassword.text?.toString().orEmpty()
+
+                            SecurityUtils.putString("saved_email", email)
+                            SecurityUtils.putString("saved_password", password)
+                        } catch (e: Exception) {
+                            android.util.Log.e(
+                                "LoginActivity",
+                                "Error al guardar credenciales seguras: ${e.message}"
+                            )
+                        }
+
                         Toast.makeText(
                             this@LoginActivity,
                             "Rol: ${state.user.role.name}",
                             Toast.LENGTH_SHORT
                         ).show()
+
                         navigateToDashboard()
                     }
                 }
